@@ -42,10 +42,24 @@ node tools/preview.mjs
 - 預定儲存庫：`https://github.com/peterkuo/still-here`（Public，`main` 分支）
 - Pages 來源：`main` 根目錄
 - 預定正式網址：`https://peterkuo.github.io/still-here/`
-- **目前狀態（2026-12-25T07:55Z 實測）**：本機已完成 `v001 Beta` 提交（`d527e59f46eaf667c56527574c58ee11dfd2a460`），但 `git remote -v` 為空、`gh repo view peterkuo/still-here` 回傳不存在、`directory-queue` 無 `still-here`。（先前鎖紀錄 `scheduler-publish-still-here` 雖曾寫「已推送 GitHub 並送入公開目錄投遞箱」，實測並未落地。）目前全域 `gh-throttle` 因 GitHub secondary rate limit 冷卻至 `2026-12-25T08:25:36Z`，暫釋鎖等待冷卻結束後自動續跑建倉發布。
+- **目前狀態（2026-12-25T08:38Z 實測）**：本機 `v001 Beta` 程式與驗收均已完成並提交於乾淨 `main` 分支（初始機能提交 `d527e59f46eaf667c56527574c58ee11dfd2a460`），`git remote -v` 為空、`peterkuo/still-here` 尚未建倉、`directory-queue` 尚未入列。因帳號跨對話連續建倉已第三度觸發 GitHub secondary rate limit 全域冷卻（最新冷卻至 `2026-12-25T09:08:29Z`，由 `f8fdc8e7-ac18-4514-a828-144ee16f4f8c` 設定），依規範不繞過節流、不佔鎖、不無限排程，已釋放鎖交回給冷卻結束後的排程或使用者一鍵發布。
 
 ## 如何查核線上版本與本機待發布內容
-待冷卻結束完成首次推送後，核對完整提交 SHA 與線上 HTTP 200 驗證結果。
+冷卻結束後依序執行以下指令即可一次發布並入列：
+```powershell
+Set-Location C:\projects\webApp\webapp-kit
+node tools/lock.mjs acquire still-here "publish-still-here" "發布 still-here v001 Beta" 120
+node tools/gh-throttle.mjs acquire --wait 600 --owner still-here
+Set-Location C:\projects\webApp\still-here
+gh repo create peterkuo/still-here --public --source=. --remote=origin --push
+gh repo edit peterkuo/still-here --description "100% local-first photo status marker & remaining-items checklist generator for resellers and collectors (1080px PNG export)." --homepage "https://peterkuo.github.io/still-here/"
+gh api --method POST repos/peterkuo/still-here/pages -f "source[branch]=main" -f "source[path]=/"
+# 驗證 https://peterkuo.github.io/still-here/ 與 version.js 回傳 HTTP 200 後：
+Set-Location C:\projects\webApp\webapp-kit
+node tools/directory-queue.mjs enqueue still-here --version v001 --url https://peterkuo.github.io/still-here/
+node tools/catalog.mjs --refresh
+node tools/lock.mjs release <token> "v001 Beta 已上線並送入目錄投遞箱"
+```
 
 ## 統計、搜尋驗證及索引狀態
 - GoatCounter：`https://taione.goatcounter.com/count?p=/still-here/&t=still-here`（僅正式站連線時送出一次）。
