@@ -26,8 +26,8 @@
 - 來源基準：由本機 `webapp-kit/template` 建立，附 `.webapp-kit` 與 `docs/WEBAPP-RULES.md` 快照。
 
 ## 共用 webApps.html 與 GitHub 公開 webApps 目錄各自的登記及驗收狀態
-- Local 清單：待執行 `catalog.mjs --add` / `--refresh`（完成後更新）。
-- 公開目錄佇列：待執行 `directory-queue.mjs enqueue still-here --version v001 --url https://peterkuo.github.io/still-here/`（完成後更新）。
+- Local 清單：`catalog.local` 已登記 `"still-here": "哪張還在？"`（4417 服務未啟動，待服務啟動後 `--refresh`）。
+- 公開目錄佇列：尚未入列（待 `peterkuo/still-here` 建倉部署 HTTP 200 後執行 `directory-queue.mjs enqueue`）。
 
 ## 本機預覽、測試、建置及發布指令
 ```powershell
@@ -39,12 +39,13 @@ node tools/preview.mjs
 ```
 
 ## GitHub 儲存庫、分支、Pages 來源、正式網址
-- 儲存庫：`https://github.com/peterkuo/still-here`（Public，`main` 分支）
+- 預定儲存庫：`https://github.com/peterkuo/still-here`（Public，`main` 分支）
 - Pages 來源：`main` 根目錄
-- 正式網址：`https://peterkuo.github.io/still-here/`
+- 預定正式網址：`https://peterkuo.github.io/still-here/`
+- **目前狀態（2026-12-25T07:55Z 實測）**：本機已完成 `v001 Beta` 提交（`d527e59f46eaf667c56527574c58ee11dfd2a460`），但 `git remote -v` 為空、`gh repo view peterkuo/still-here` 回傳不存在、`directory-queue` 無 `still-here`。（先前鎖紀錄 `scheduler-publish-still-here` 雖曾寫「已推送 GitHub 並送入公開目錄投遞箱」，實測並未落地。）目前全域 `gh-throttle` 因 GitHub secondary rate limit 冷卻至 `2026-12-25T08:25:36Z`，暫釋鎖等待冷卻結束後自動續跑建倉發布。
 
 ## 如何查核線上版本與本機待發布內容
-待首次推送後更新完整提交 SHA 與線上 HTTP 200 驗證結果。
+待冷卻結束完成首次推送後，核對完整提交 SHA 與線上 HTTP 200 驗證結果。
 
 ## 統計、搜尋驗證及索引狀態
 - GoatCounter：`https://taione.goatcounter.com/count?p=/still-here/&t=still-here`（僅正式站連線時送出一次）。
