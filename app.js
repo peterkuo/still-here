@@ -11,6 +11,10 @@ const STATUS_ORDER = ['available', 'reserved', 'sold'];
 const languageSelect = el('language');
 const helpDialog = el('helpDialog');
 const exportDialog = el('exportDialog');
+const projectBar = el('projectBar');
+const workspaceEl = el('workspace');
+const statsRow = el('statsRow');
+const sidePane = el('sidePane');
 const photoInput = el('photoInput');
 const dropZone = el('dropZone');
 const emptyState = el('emptyState');
@@ -112,6 +116,7 @@ let lastExportFilename = 'still-here.png';
 let activeTab = 'items';
 let storageWarned = false;
 let dragState = null;
+let deletedProjectBackup = null;
 
 function loadState() {
   try {
@@ -216,13 +221,51 @@ function performUndo() {
   el('undoBtn').disabled = undoStack.length === 0;
 }
 
-function showToast(message, duration = 1900) {
+function hideToast() {
   if (!toastEl) return;
-  toastEl.textContent = message;
-  toastEl.hidden = false;
   clearTimeout(toastTimer);
+  try {
+    if (typeof toastEl.hidePopover === 'function' && toastEl.matches(':popover-open')) {
+      toastEl.hidePopover();
+    }
+  } catch {}
+  toastEl.hidden = true;
+  toastEl.classList.remove('has-action');
+}
+
+function showToast(message, duration = 1900, action = null) {
+  if (!toastEl) return;
+  clearTimeout(toastTimer);
+  toastEl.replaceChildren();
+  const msgSpan = document.createElement('span');
+  msgSpan.textContent = message;
+  toastEl.append(msgSpan);
+
+  if (action && action.label && typeof action.onClick === 'function') {
+    toastEl.classList.add('has-action');
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'toast-action';
+    btn.textContent = action.label;
+    btn.onclick = () => {
+      hideToast();
+      action.onClick();
+    };
+    toastEl.append(btn);
+  } else {
+    toastEl.classList.remove('has-action');
+  }
+
+  toastEl.hidden = false;
+  try {
+    if (typeof toastEl.showPopover === 'function') {
+      if (toastEl.matches(':popover-open')) toastEl.hidePopover();
+      toastEl.showPopover();
+    }
+  } catch {}
+
   toastTimer = setTimeout(() => {
-    toastEl.hidden = true;
+    hideToast();
   }, duration);
 }
 
@@ -317,6 +360,8 @@ async function handleImageFile(file) {
     if (dataUrl.length > 950000) dataUrl = encodeBitmapToDataUrl(bitmap, 1080, 0.72);
     const proj = getProject();
     if (!proj) return;
+    const hadPhoto = Boolean(proj.photoData);
+    const hadMarkers = proj.markers.length > 0;
     proj.photoData = dataUrl;
     proj.photoW = bitmap.width || bitmap.naturalWidth;
     proj.photoH = bitmap.height || bitmap.naturalHeight;
@@ -325,7 +370,14 @@ async function handleImageFile(file) {
     saveProjects();
     await loadActivePhoto();
     renderAll();
-    showToast(t('toastPhotoLoaded'));
+    if (hadPhoto && hadMarkers) {
+      showToast(t('toastPhotoReplaced'), 4500, {
+        label: t('clearOldDots'),
+        onClick: () => clearAllMarkersWithUndo()
+      });
+    } else {
+      showToast(t('toastPhotoLoaded'));
+    }
   } catch {
     showToast(t('toastPhotoErr'));
   }
@@ -411,7 +463,11 @@ function roundRect(ctx, x, y, w, h, r) {
 async function loadSampleProject() {
   const proj = getProject();
   if (!proj) return;
-  snapshotMarkers();
+  if (proj.photoData || proj.markers.length) {
+    snapshotMarkers();
+  } else {
+    undoStack = [];
+  }
   proj.title = proj.title || t('sampleTitle');
   proj.photoData = generateSampleDataUrl();
   proj.photoW = 1080;
@@ -446,8 +502,8 @@ function addMarkerAt(nx, ny) {
   const marker = {
     id: 'm_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
     num,
-    x: Math.max(0.03, Math.min(0.97, nx)),
-    y: Math.max(0.03, Math.min(0.97, ny)),
+    x: Math.max(0.04, Math.min(0.96, nx)),
+    y: Math.max(0.04, Math.min(0.96, ny)),
     status: 'available',
     price: '',
     note: ''
@@ -550,7 +606,9 @@ function renderMarkers() {
       dot.append(createCrossSvg());
     } else if (m.status === 'reserved') {
       const badge = document.createElement('span');
-      badge.className = 'marker-badge';
+      badge.className = 'marker-badge' +
+        (m.x > 0.90 ? ' pos-left' : '') +
+        (m.y < 0.12 ? ' pos-low' : '');
       badge.textContent = t('reservedBadge');
       dot.append(badge);
     }
@@ -559,7 +617,7 @@ function renderMarkers() {
       const priceStr = formatMoney(m.price);
       if (priceStr) {
         const pill = document.createElement('span');
-        pill.className = 'marker-price-pill';
+        pill.className = 'marker-price-pill' + (m.y > 0.86 ? ' above' : '');
         pill.textContent = priceStr;
         dot.append(pill);
       }
@@ -600,8 +658,8 @@ function bindDotPointer(dot, marker) {
       dragState.snapshotTaken = true;
     }
     dragState.moved = true;
-    const nx = Math.max(0.03, Math.min(0.97, dragState.startX + dx / dragState.rect.width));
-    const ny = Math.max(0.03, Math.min(0.97, dragState.startY + dy / dragState.rect.height));
+    const nx = Math.max(0.04, Math.min(0.96, dragState.startX + dx / dragState.rect.width));
+    const ny = Math.max(0.04, Math.min(0.96, dragState.startY + dy / dragState.rect.height));
     marker.x = nx;
     marker.y = ny;
     dot.style.left = (nx * 100).toFixed(2) + '%';
@@ -617,6 +675,7 @@ function bindDotPointer(dot, marker) {
       if (proj) proj.updatedAt = Date.now();
       selectedMarkerId = marker.id;
       saveProjects();
+      renderMarkers();
       renderListAndStats();
     } else {
       cycleMarkerStatus(marker.id);
@@ -711,6 +770,28 @@ function generatePostText() {
   return lines.join('\n');
 }
 
+function syncSelectedClasses() {
+  for (const dot of markerLayer.querySelectorAll('.marker-dot')) {
+    dot.classList.toggle('selected', dot.dataset.id === selectedMarkerId);
+  }
+  for (const row of el('itemList').querySelectorAll('.item-row')) {
+    row.classList.toggle('selected', row.dataset.id === selectedMarkerId);
+  }
+}
+
+function normalizePriceInput(raw) {
+  let cleaned = String(raw || '').replace(/[^\d.]/g, '');
+  const dotIdx = cleaned.indexOf('.');
+  if (dotIdx !== -1) {
+    const intPart = cleaned.slice(0, dotIdx).slice(0, 9);
+    const decPart = cleaned.slice(dotIdx + 1).replace(/\./g, '').slice(0, 2);
+    cleaned = intPart + '.' + decPart;
+  } else {
+    cleaned = cleaned.slice(0, 9);
+  }
+  return cleaned;
+}
+
 function renderListAndStats() {
   const proj = getProject();
   if (!proj) return;
@@ -735,6 +816,7 @@ function renderListAndStats() {
   for (const m of sorted) {
     const li = document.createElement('li');
     li.className = 'item-row' + (m.id === selectedMarkerId ? ' selected' : '');
+    li.dataset.id = m.id;
 
     const badge = document.createElement('button');
     badge.type = 'button';
@@ -753,7 +835,7 @@ function renderListAndStats() {
     noteInput.value = m.note;
     noteInput.placeholder = t('itemNotePlaceholder');
     noteInput.setAttribute('aria-label', '#' + m.num + ' ' + t('itemNotePlaceholder'));
-    noteInput.onfocus = () => { selectedMarkerId = m.id; };
+    noteInput.onfocus = () => { selectedMarkerId = m.id; syncSelectedClasses(); };
     noteInput.oninput = () => {
       m.note = noteInput.value.slice(0, 60);
       proj.updatedAt = Date.now();
@@ -762,18 +844,18 @@ function renderListAndStats() {
     };
 
     const priceInput = document.createElement('input');
-    priceInput.type = 'number';
+    priceInput.type = 'text';
     priceInput.className = 'row-price';
-    priceInput.min = '0';
-    priceInput.step = 'any';
     priceInput.inputMode = 'decimal';
+    priceInput.autocomplete = 'off';
     priceInput.value = m.price;
     priceInput.placeholder = t('pricePlaceholder');
     priceInput.setAttribute('aria-label', '#' + m.num + ' ' + t('pricePlaceholder'));
-    priceInput.onfocus = () => { selectedMarkerId = m.id; };
+    priceInput.onfocus = () => { selectedMarkerId = m.id; syncSelectedClasses(); };
     priceInput.oninput = () => {
-      const cleaned = priceInput.value.replace(/[^\d.]/g, '').slice(0, 10);
-      m.price = /^\d{0,9}(?:\.\d{0,2})?$/.test(cleaned) ? cleaned : m.price;
+      const normalized = normalizePriceInput(priceInput.value);
+      if (priceInput.value !== normalized) priceInput.value = normalized;
+      m.price = normalized;
       proj.updatedAt = Date.now();
       saveProjects();
       renderMarkers();
@@ -813,6 +895,20 @@ function renderListAndStats() {
   }
 
   el('postPreview').value = generatePostText();
+  syncWorkspaceChrome();
+}
+
+function syncWorkspaceChrome() {
+  const proj = getProject();
+  const hasPhoto = Boolean(proj?.photoData);
+  const hasMultiple = projects.length > 1;
+  projectBar.hidden = !hasPhoto && !hasMultiple;
+  sidePane.hidden = !hasPhoto;
+  statsRow.hidden = !hasPhoto;
+  stageHint.hidden = !hasPhoto;
+  workspaceEl.classList.toggle('empty-only', !hasPhoto);
+  el('exportPng').disabled = !hasPhoto;
+  el('copyList').disabled = !hasPhoto || !proj?.markers.length;
 }
 
 function renderProjectBar() {
@@ -848,7 +944,7 @@ function renderAll() {
   renderMarkers();
   renderListAndStats();
   el('undoBtn').disabled = undoStack.length === 0;
-  stageHint.hidden = !getProject()?.photoData;
+  syncWorkspaceChrome();
 }
 
 // High-resolution 1080px PNG generator
@@ -956,15 +1052,15 @@ function buildExportCanvas() {
       ctx.stroke();
     }
 
-    // Hold pill badge on top-right
+    // Hold pill badge on top-right (clamped inside photo bounds)
     if (m.status === 'reserved') {
       const badgeLabel = t('reservedBadge');
-      const bx = cx + radius * 0.72;
-      const by = cy - radius * 0.72;
       ctx.font = '700 ' + Math.max(15, Math.round(radius * 0.56)) + 'px system-ui, "PingFang TC", "Noto Sans TC", sans-serif';
       const tw = ctx.measureText(badgeLabel).width;
       const bw = Math.max(tw + 14, radius * 0.82);
       const bh = Math.max(24, radius * 0.78);
+      const bx = Math.max(bw / 2 + 4, Math.min(outW - bw / 2 - 4, cx + radius * 0.72));
+      const by = Math.max(headerH + bh / 2 + 4, Math.min(headerH + imgOutH - bh / 2 - 4, cy - radius * 0.72));
       ctx.fillStyle = '#fff8ea';
       ctx.strokeStyle = '#9a5f19';
       ctx.lineWidth = 2.5;
@@ -977,7 +1073,7 @@ function buildExportCanvas() {
       ctx.fillText(badgeLabel, bx, by + 1);
     }
 
-    // Optional price tag under marker
+    // Optional price tag under marker (flips above if close to bottom edge)
     if (prefs.showPricesOnImage && m.price) {
       const priceStr = formatMoney(m.price);
       if (priceStr) {
@@ -986,14 +1082,18 @@ function buildExportCanvas() {
         const tw = ctx.measureText(priceStr).width;
         const pw = tw + 16;
         const ph = pf + 10;
-        const py = cy + radius + 6;
+        const px = Math.max(pw / 2 + 6, Math.min(outW - pw / 2 - 6, cx));
+        let py = cy + radius + 6;
+        if (py + ph > headerH + imgOutH - 4) {
+          py = Math.max(headerH + 4, cy - radius - 6 - ph);
+        }
         ctx.fillStyle = 'rgba(30, 38, 33, 0.86)';
-        roundRect(ctx, cx - pw / 2, py, pw, ph, 8);
+        roundRect(ctx, px - pw / 2, py, pw, ph, 8);
         ctx.fill();
         ctx.fillStyle = '#fffef9';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(priceStr, cx, py + ph / 2 + 0.5);
+        ctx.fillText(priceStr, px, py + ph / 2 + 0.5);
       }
     }
     ctx.restore();
@@ -1064,14 +1164,11 @@ function makeExportFilename() {
   return safeTitle + '-' + stamp + '.png';
 }
 
-function exportPngFlow() {
+function renderExportPreview() {
   const proj = getProject();
-  if (!proj || !activeImageBitmap) {
-    showToast(t('toastNoPhoto'));
-    return;
-  }
+  if (!proj || !activeImageBitmap) return false;
   const outCanvas = buildExportCanvas();
-  if (!outCanvas) return;
+  if (!outCanvas) return false;
 
   exportPreviewCanvas.width = outCanvas.width;
   exportPreviewCanvas.height = outCanvas.height;
@@ -1084,11 +1181,11 @@ function exportPngFlow() {
 
   const filename = makeExportFilename();
   lastExportFilename = filename;
+  lastExportBlob = null;
 
   outCanvas.toBlob(blob => {
     if (!blob) return;
     lastExportBlob = blob;
-    triggerBlobDownload(blob, filename);
 
     // Show share-image button only if browser supports sharing files
     let canShareFiles = false;
@@ -1099,10 +1196,18 @@ function exportPngFlow() {
       }
     } catch {}
     el('shareImageBtn').hidden = !canShareFiles;
-
-    if (!exportDialog.open) exportDialog.showModal();
-    showToast(t('toastExported'));
   }, 'image/png');
+  return true;
+}
+
+function exportPngFlow() {
+  const proj = getProject();
+  if (!proj || !activeImageBitmap) {
+    showToast(t('toastNoPhoto'));
+    return;
+  }
+  if (!renderExportPreview()) return;
+  if (!exportDialog.open) exportDialog.showModal();
 }
 
 // Clipboard helper with fallback
@@ -1269,12 +1374,47 @@ el('projectTitle').oninput = () => {
   saveProjects();
   renderProjectBar();
   el('postPreview').value = generatePostText();
+  syncWorkspaceChrome();
+}
+
+function syncWorkspaceChrome() {
+  const proj = getProject();
+  const hasPhoto = Boolean(proj?.photoData);
+  const hasMultiple = projects.length > 1;
+  projectBar.hidden = !hasPhoto && !hasMultiple;
+  sidePane.hidden = !hasPhoto;
+  statsRow.hidden = !hasPhoto;
+  stageHint.hidden = !hasPhoto;
+  workspaceEl.classList.toggle('empty-only', !hasPhoto);
+  el('exportPng').disabled = !hasPhoto;
+  el('copyList').disabled = !hasPhoto || !proj?.markers.length;
 };
+
+async function restoreDeletedProject() {
+  if (!deletedProjectBackup) return;
+  const { project, index } = deletedProjectBackup;
+  deletedProjectBackup = null;
+  // If only an empty placeholder was created after deleting the last project, replace it
+  if (projects.length === 1 && !projects[0].photoData && !projects[0].markers.length && !projects[0].title) {
+    projects = [project];
+  } else {
+    const insertAt = Math.max(0, Math.min(projects.length, index));
+    projects.splice(insertAt, 0, project);
+  }
+  currentProjectId = project.id;
+  selectedMarkerId = '';
+  undoStack = [];
+  saveProjects();
+  await loadActivePhoto();
+  renderAll();
+  showToast(t('toastProjectRestored'));
+}
 
 el('deleteProject').onclick = async () => {
   const proj = getProject();
   if (!proj) return;
-  if (!confirm(t('confirmDeleteProject'))) return;
+  const idx = projects.findIndex(p => p.id === proj.id);
+  deletedProjectBackup = { project: proj, index: idx < 0 ? 0 : idx };
   projects = projects.filter(p => p.id !== proj.id);
   if (!projects.length) {
     projects.push(makeEmptyProject(''));
@@ -1285,15 +1425,15 @@ el('deleteProject').onclick = async () => {
   saveProjects();
   await loadActivePhoto();
   renderAll();
-  showToast(t('toastProjectDeleted'));
+  showToast(t('toastProjectDeleted'), 5000, {
+    label: t('undo'),
+    onClick: () => { restoreDeletedProject(); }
+  });
 };
 
-// Stage toolbar
-el('undoBtn').onclick = () => performUndo();
-el('clearMarkersBtn').onclick = () => {
+function clearAllMarkersWithUndo() {
   const proj = getProject();
   if (!proj || !proj.markers.length) return;
-  if (!confirm(t('confirmClearMarkers'))) return;
   snapshotMarkers();
   proj.markers = [];
   selectedMarkerId = '';
@@ -1301,8 +1441,15 @@ el('clearMarkersBtn').onclick = () => {
   saveProjects();
   renderMarkers();
   renderListAndStats();
-  showToast(t('toastMarkersCleared'));
-};
+  showToast(t('toastMarkersCleared'), 4500, {
+    label: t('undo'),
+    onClick: () => performUndo()
+  });
+}
+
+// Stage toolbar
+el('undoBtn').onclick = () => performUndo();
+el('clearMarkersBtn').onclick = () => clearAllMarkersWithUndo();
 
 for (const [id, size] of [['sizeS', 'sm'], ['sizeM', 'md'], ['sizeL', 'lg']]) {
   el(id).onclick = () => {
@@ -1315,10 +1462,20 @@ for (const [id, size] of [['sizeS', 'sm'], ['sizeM', 'md'], ['sizeL', 'lg']]) {
 
 // Primary actions
 el('exportPng').onclick = () => exportPngFlow();
-el('copyList').onclick = () => copyText(generatePostText(), t('toastCopied'));
+el('copyList').onclick = () => {
+  const proj = getProject();
+  if (!proj || !proj.markers.length) {
+    showToast(t('toastNoItems'));
+    return;
+  }
+  copyText(generatePostText(), t('toastCopied'));
+};
 
 el('downloadAgainBtn').onclick = () => {
-  if (lastExportBlob) triggerBlobDownload(lastExportBlob, lastExportFilename);
+  if (lastExportBlob) {
+    triggerBlobDownload(lastExportBlob, lastExportFilename);
+    showToast(t('toastExported'));
+  }
 };
 el('shareImageBtn').onclick = async () => {
   if (!lastExportBlob || typeof File !== 'function') return;
@@ -1353,16 +1510,45 @@ el('showPricesOnImage').onchange = () => {
 el('showHeaderFooter').onchange = () => {
   prefs.showFrameBar = el('showHeaderFooter').checked;
   savePrefs();
+  if (exportDialog.open) renderExportPreview();
 };
 el('includeReserved').onchange = () => {
   prefs.includeReserved = el('includeReserved').checked;
   savePrefs();
   el('postPreview').value = generatePostText();
+  syncWorkspaceChrome();
+}
+
+function syncWorkspaceChrome() {
+  const proj = getProject();
+  const hasPhoto = Boolean(proj?.photoData);
+  const hasMultiple = projects.length > 1;
+  projectBar.hidden = !hasPhoto && !hasMultiple;
+  sidePane.hidden = !hasPhoto;
+  statsRow.hidden = !hasPhoto;
+  stageHint.hidden = !hasPhoto;
+  workspaceEl.classList.toggle('empty-only', !hasPhoto);
+  el('exportPng').disabled = !hasPhoto;
+  el('copyList').disabled = !hasPhoto || !proj?.markers.length;
 };
 el('includeSold').onchange = () => {
   prefs.includeSold = el('includeSold').checked;
   savePrefs();
   el('postPreview').value = generatePostText();
+  syncWorkspaceChrome();
+}
+
+function syncWorkspaceChrome() {
+  const proj = getProject();
+  const hasPhoto = Boolean(proj?.photoData);
+  const hasMultiple = projects.length > 1;
+  projectBar.hidden = !hasPhoto && !hasMultiple;
+  sidePane.hidden = !hasPhoto;
+  statsRow.hidden = !hasPhoto;
+  stageHint.hidden = !hasPhoto;
+  workspaceEl.classList.toggle('empty-only', !hasPhoto);
+  el('exportPng').disabled = !hasPhoto;
+  el('copyList').disabled = !hasPhoto || !proj?.markers.length;
 };
 el('currencySelect').onchange = () => {
   prefs.currency = el('currencySelect').value;
@@ -1370,6 +1556,24 @@ el('currencySelect').onchange = () => {
   renderMarkers();
   renderListAndStats();
 };
+
+// Desktop keyboard shortcuts: Ctrl/Cmd+Z undo, Delete/Backspace remove selected dot
+document.addEventListener('keydown', event => {
+  const tag = document.activeElement?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  if (helpDialog.open || exportDialog.open) return;
+  if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 'z') {
+    if (undoStack.length) {
+      event.preventDefault();
+      performUndo();
+    }
+    return;
+  }
+  if ((event.key === 'Delete' || event.key === 'Backspace') && selectedMarkerId) {
+    event.preventDefault();
+    deleteMarker(selectedMarkerId);
+  }
+});
 
 // Boot
 loadState();

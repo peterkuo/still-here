@@ -223,6 +223,12 @@ button:active:not(:disabled) { filter: brightness(0.92); }
   gap: 16px;
   align-items: start;
 }
+.workspace.empty-only {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 36rem;
+  width: 100%;
+  margin-inline: auto;
+}
 @media (max-width: 860px) {
   .workspace {
     grid-template-columns: minmax(0, 1fr);
@@ -402,6 +408,14 @@ button:active:not(:disabled) { filter: brightness(0.92); }
   pointer-events: none;
   z-index: 3;
 }
+.marker-badge.pos-left {
+  inset-inline-end: auto;
+  inset-inline-start: -7px;
+}
+.marker-badge.pos-low {
+  top: auto;
+  bottom: -7px;
+}
 .marker-price-pill {
   position: absolute;
   top: calc(100% + 3px);
@@ -419,6 +433,10 @@ button:active:not(:disabled) { filter: brightness(0.92); }
   font-variant-numeric: tabular-nums;
   z-index: 3;
 }
+.marker-price-pill.above {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
 
 /* Stage toolbar */
 .stage-toolbar {
@@ -428,10 +446,16 @@ button:active:not(:disabled) { filter: brightness(0.92); }
   gap: 8px;
   flex-wrap: wrap;
 }
-.toolbar-left, .toolbar-right {
+.toolbar-left {
   display: flex;
   align-items: center;
   gap: 6px;
+  flex-wrap: wrap;
+}
+.toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
   flex-wrap: wrap;
 }
 .size-seg {
@@ -646,32 +670,43 @@ button:active:not(:disabled) { filter: brightness(0.92); }
 
 .row-del {
   grid-row: 1 / 3;
-  width: 36px;
-  height: 36px;
-  min-width: 36px;
-  min-height: 36px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0;
   background: transparent;
   color: var(--ink-soft);
-  border-radius: 8px;
+  border-radius: 10px;
 }
 .row-del:hover { color: var(--danger); background: #f7e6e4; }
 
 .row-status-group {
   display: flex;
-  gap: 4px;
+  gap: 6px;
   flex-wrap: wrap;
 }
 .status-chip {
-  min-height: 28px;
+  min-height: 34px;
   min-width: 0;
-  padding: 3px 8px;
+  padding: 4px 10px;
   border-radius: 999px;
-  font-size: 0.76rem;
+  font-size: 0.8rem;
   font-weight: 500;
   background: var(--surface);
   border: 1px solid var(--line);
   color: var(--ink-soft);
+}
+@media (max-width: 860px) {
+  .status-chip {
+    min-height: 44px;
+    padding: 6px 12px;
+    font-size: 0.84rem;
+  }
+  .seg-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 .status-chip.active-available {
   background: var(--avail);
@@ -712,11 +747,12 @@ button:active:not(:disabled) { filter: brightness(0.92); }
   font-variant-numeric: tabular-nums;
 }
 
-/* Toast (fixed overlay, never shifts layout) */
+/* Toast (Top Layer popover with fixed fallback, never shifts layout) */
 .toast {
   position: fixed;
-  bottom: max(20px, env(safe-area-inset-bottom));
-  left: 50%;
+  inset: auto auto max(20px, env(safe-area-inset-bottom)) 50%;
+  margin: 0;
+  border: none;
   transform: translateX(-50%);
   background: #232b25;
   color: #fffef9;
@@ -725,10 +761,35 @@ button:active:not(:disabled) { filter: brightness(0.92); }
   font-size: 0.9rem;
   font-weight: 500;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
-  z-index: 40;
+  z-index: 60;
   max-width: min(92vw, 28rem);
   text-align: center;
   pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.toast:popover-open {
+  display: inline-flex;
+}
+.toast.has-action {
+  pointer-events: auto;
+  padding-inline-end: 10px;
+}
+.toast-action {
+  min-width: 0;
+  min-height: 32px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 254, 249, 0.16);
+  color: #fffef9;
+  border: 1px solid rgba(255, 254, 249, 0.35);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+.toast-action:hover {
+  background: rgba(255, 254, 249, 0.26);
 }
 
 /* Dialogs */
@@ -789,6 +850,12 @@ p { margin: 0.3rem 0; }
   max-height: 52dvh;
   height: auto;
   border-radius: 6px;
+}
+.export-options {
+  display: flex;
+  justify-content: center;
+  margin-top: 10px;
+  font-size: 0.9rem;
 }
 .export-meta {
   font-size: 0.85rem;
@@ -864,7 +931,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     <header class="topbar">
       <div class="brand-group">
         <strong id="appTitle" data-text="appTitle">哪張還在？</strong>
-        <span class="meta-inline" dir="ltr"><small id="version">v001</small><small class="beta-tag"> · Beta</small><small class="author-inline"> by TaiOne</small></span>
+        <span class="meta-inline" dir="ltr"><small id="version">v002</small><small class="beta-tag"> · Beta</small><small class="author-inline"> by TaiOne</small></span>
       </div>
       <div class="header-actions">
         <select id="language" aria-label="語言"></select>
@@ -880,7 +947,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
       </div>
     </header>
 
-    <section class="project-bar" aria-label="出清專案">
+    <section id="projectBar" class="project-bar" aria-label="出清專案">
       <div class="project-select-wrap">
         <select id="projectSelect" aria-label="切換專案"></select>
         <button id="newProject" type="button" class="btn-soft" aria-label="新增專案">
@@ -900,7 +967,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
       </div>
     </section>
 
-    <main class="workspace">
+    <main id="workspace" class="workspace">
       <section class="stage-pane" aria-label="商品照片標記區">
         <input id="photoInput" type="file" accept="image/*" hidden>
 
@@ -964,7 +1031,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
           </div>
         </div>
 
-        <div class="stats-row" aria-live="polite">
+        <div id="statsRow" class="stats-row" aria-live="polite">
           <div class="stat-item stat-avail">
             <span class="dot-legend avail" aria-hidden="true"></span>
             <span data-text="statusAvailable">販售中</span>
@@ -988,7 +1055,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
         <p id="stageHint" class="stage-hint" data-text="stageHint">點圖片新增編號 · 點圓點切換狀態 · 按住拖曳微調位置</p>
       </section>
 
-      <aside class="side-pane" aria-label="商品清單與匯出">
+      <aside id="sidePane" class="side-pane" aria-label="商品清單與匯出">
         <div class="primary-actions">
           <button id="exportPng" type="button" class="btn-primary btn-lg">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1018,9 +1085,15 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
               <input id="showPricesOnImage" type="checkbox" checked>
               <span data-text="showPriceTag">圖上顯示單價</span>
             </label>
-            <label class="toggle-line">
-              <input id="showHeaderFooter" type="checkbox" checked>
-              <span data-text="showFrameBar">圖上附標題與統計列</span>
+            <label class="currency-inline">
+              <span data-text="currency">幣別</span>
+              <select id="currencySelect" aria-label="幣別符號">
+                <option value="$">$</option>
+                <option value="NT$">NT$</option>
+                <option value="¥">¥</option>
+                <option value="₩">₩</option>
+                <option value="USD ">USD</option>
+              </select>
             </label>
           </div>
           <ul id="itemList" class="item-list"></ul>
@@ -1037,16 +1110,6 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
               <input id="includeSold" type="checkbox">
               <span data-text="includeSold">含已售出</span>
             </label>
-            <label class="currency-inline">
-              <span data-text="currency">幣別</span>
-              <select id="currencySelect" aria-label="幣別符號">
-                <option value="$">$</option>
-                <option value="NT$">NT$</option>
-                <option value="¥">¥</option>
-                <option value="₩">₩</option>
-                <option value="USD ">USD</option>
-              </select>
-            </label>
           </div>
           <textarea id="postPreview" class="post-preview" rows="9" readonly aria-label="社群貼文清單預覽"></textarea>
         </div>
@@ -1054,15 +1117,21 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     </main>
   </div>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="toast" class="toast" role="status" aria-live="polite" popover="manual" hidden></div>
 
   <dialog id="exportDialog" aria-labelledby="exportDialogTitle">
     <form method="dialog" class="dialog-head">
-      <h2 id="exportDialogTitle" data-text="exportPreviewTitle">已生成 1080px 更新圖</h2>
+      <h2 id="exportDialogTitle" data-text="exportPreviewTitle">預覽 1080px 更新圖</h2>
       <button id="closeExport" type="button" class="icon-btn" aria-label="關閉">×</button>
     </form>
     <div class="export-preview-wrap">
       <canvas id="exportPreviewCanvas"></canvas>
+    </div>
+    <div class="export-options">
+      <label class="toggle-line">
+        <input id="showHeaderFooter" type="checkbox" checked>
+        <span data-text="showFrameBar">圖上附標題與統計列</span>
+      </label>
     </div>
     <p class="export-meta" id="exportMeta"></p>
     <div class="export-dialog-actions">
@@ -1116,7 +1185,7 @@ SOFTWARE.</pre></details>
     </footer>
   </dialog>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -1700,7 +1769,7 @@ const appEn = {
   currency: "Currency",
   itemNotePlaceholder: "Note (optional)",
   pricePlaceholder: "Price",
-  exportPreviewTitle: "1080px update image ready",
+  exportPreviewTitle: "Preview 1080px PNG",
   saveImageAgain: "Download PNG",
   shareImage: "Share image",
   helpIntro: "Quickly update sold/hold status on resale photos for IG, Threads, LINE or Marketplace.",
@@ -1710,15 +1779,19 @@ const appEn = {
   privacyFull: "100% local & private: photos are resized and stored only in your browser’s local storage. Zero servers, zero tracking of your images or prices.",
   toastCopied: "List copied!",
   toastCopyFail: "Could not copy automatically. Please select the text manually.",
-  toastExported: "Exported 1080px PNG!",
+  toastExported: "Downloaded 1080px PNG!",
   toastNoPhoto: "Import a photo or load the sample first.",
+  toastNoItems: "No dots yet. Tap the photo to add one.",
   toastUndo: "Undone.",
   toastSampleLoaded: "Sample loaded. Tap any dot to switch status!",
   toastPhotoLoaded: "Photo loaded.",
+  toastPhotoReplaced: "Photo replaced.",
+  clearOldDots: "Clear old dots",
   toastPhotoErr: "Could not read this image file.",
   toastStorageTight: "Browser storage is nearly full. Consider removing old sets.",
   toastProjectCreated: "New set created.",
   toastProjectDeleted: "Set deleted.",
+  toastProjectRestored: "Set restored.",
   toastMarkersCleared: "All dots cleared.",
   toastShareCopied: "Link copied!",
   confirmDeleteProject: "Delete this set and its photo/markers?",
@@ -1769,7 +1842,7 @@ const appLocalized = {
     currency: "幣別",
     itemNotePlaceholder: "名稱／備註（選填）",
     pricePlaceholder: "單價",
-    exportPreviewTitle: "已生成 1080px 更新圖",
+    exportPreviewTitle: "預覽 1080px 更新圖",
     saveImageAgain: "下載 PNG",
     shareImage: "分享圖片",
     helpIntro: "專為二手出清、韓星小卡與盲盒設計的一鍵標記圖與清單工具。",
@@ -1779,15 +1852,19 @@ const appLocalized = {
     privacyFull: "100% 本機零上傳：照片會壓縮並僅儲存於你的瀏覽器本機空間，不傳送至任何伺服器。",
     toastCopied: "已複製剩餘清單",
     toastCopyFail: "無法自動複製，請手動選取文字複製。",
-    toastExported: "已匯出 1080px 更新圖",
+    toastExported: "已下載 1080px 更新圖",
     toastNoPhoto: "請先匯入照片或載入範例圖",
+    toastNoItems: "尚未新增圓點，請先點擊照片標記",
     toastUndo: "已復原上一步",
     toastSampleLoaded: "已載入範例圖，點圓點就能切換狀態！",
     toastPhotoLoaded: "已載入照片",
+    toastPhotoReplaced: "已更換照片",
+    clearOldDots: "清空舊圓點",
     toastPhotoErr: "無法讀取這張圖片，請換一張試試。",
     toastStorageTight: "瀏覽器空間接近上限，建議刪除舊的出清專案。",
     toastProjectCreated: "已新增出清專案",
     toastProjectDeleted: "已刪除專案",
+    toastProjectRestored: "已復原專案",
     toastMarkersCleared: "已清空所有圓點",
     toastShareCopied: "已複製工具連結",
     confirmDeleteProject: "確定要刪除這組出清專案與照片嗎？",
@@ -1835,7 +1912,7 @@ const appLocalized = {
     currency: "币别",
     itemNotePlaceholder: "名称／备注（选填）",
     pricePlaceholder: "单价",
-    exportPreviewTitle: "已生成 1080px 更新图",
+    exportPreviewTitle: "预览 1080px 更新图",
     saveImageAgain: "下载 PNG",
     shareImage: "分享图片",
     helpIntro: "专为二手出清、小卡与盲盒设计的一键标记图与清单工具。",
@@ -1845,15 +1922,19 @@ const appLocalized = {
     privacyFull: "100% 本地零上传：照片仅保存在浏览器本地空间，不上传任何服务器。",
     toastCopied: "已复制剩余清单",
     toastCopyFail: "无法自动复制，请手动复制文本。",
-    toastExported: "已导出 1080px 更新图",
+    toastExported: "已下载 1080px 更新图",
     toastNoPhoto: "请先导入照片或载入示例图",
+    toastNoItems: "尚未添加圆点，请先点击照片标记",
     toastUndo: "已撤销上一步",
     toastSampleLoaded: "已载入示例图",
     toastPhotoLoaded: "已载入照片",
+    toastPhotoReplaced: "已更换照片",
+    clearOldDots: "清空旧圆点",
     toastPhotoErr: "无法读取该图片文件。",
     toastStorageTight: "浏览器存储接近上限，建议删除旧项目。",
     toastProjectCreated: "已新建项目",
     toastProjectDeleted: "已删除项目",
+    toastProjectRestored: "已恢复项目",
     toastMarkersCleared: "已清空所有圆点",
     toastShareCopied: "已复制链接",
     confirmDeleteProject: "确定删除这组项目与照片吗？",
@@ -1901,7 +1982,7 @@ const appLocalized = {
     currency: "通貨",
     itemNotePlaceholder: "メモ（任意）",
     pricePlaceholder: "価格",
-    exportPreviewTitle: "1080px 更新画像が完成",
+    exportPreviewTitle: "1080px 更新画像をプレビュー",
     saveImageAgain: "PNG 保存",
     shareImage: "画像を共有",
     helpIntro: "トレカ・グッズ・フリマまとめ写真の在庫更新画像とリスト作成ツール。",
@@ -1913,13 +1994,17 @@ const appLocalized = {
     toastCopyFail: "自動コピーできませんでした。手動でコピーしてください。",
     toastExported: "1080px PNG を保存しました",
     toastNoPhoto: "先に写真を読み込んでください",
+    toastNoItems: "まだ番号がありません。写真をタップして追加してください。",
     toastUndo: "元に戻しました",
     toastSampleLoaded: "サンプルを読み込みました",
     toastPhotoLoaded: "写真を読み込みました",
+    toastPhotoReplaced: "写真を変更しました",
+    clearOldDots: "前の点をクリア",
     toastPhotoErr: "画像を読み込めませんでした",
     toastStorageTight: "保存容量が残り少なくなっています。古いセットを削除してください。",
     toastProjectCreated: "新規セットを作成しました",
     toastProjectDeleted: "セットを削除しました",
+    toastProjectRestored: "セットを復元しました",
     toastMarkersCleared: "番号をクリアしました",
     toastShareCopied: "リンクをコピーしました",
     confirmDeleteProject: "このセットと写真を削除しますか？",
@@ -1967,7 +2052,7 @@ const appLocalized = {
     currency: "통화",
     itemNotePlaceholder: "메모 (선택)",
     pricePlaceholder: "가격",
-    exportPreviewTitle: "1080px 업데이트 이미지 완료",
+    exportPreviewTitle: "1080px 업데이트 이미지 미리보기",
     saveImageAgain: "PNG 다운로드",
     shareImage: "이미지 공유",
     helpIntro: "포카·굿즈·중고 일괄 사진의 판매 현황 이미지와 목록을 빠르게 만드세요.",
@@ -1977,15 +2062,19 @@ const appLocalized = {
     privacyFull: "100% 로컬 처리: 사진은 브라우저 로컬 저장소에만 저장됩니다.",
     toastCopied: "목록을 복사했습니다",
     toastCopyFail: "자동 복사에 실패했습니다.",
-    toastExported: "1080px PNG를 저장했습니다",
+    toastExported: "1080px PNG를 다운로드했습니다",
     toastNoPhoto: "먼저 사진을 가져와 주세요",
+    toastNoItems: "아직 번호가 없습니다. 사진을 탭해 추가하세요.",
     toastUndo: "되돌렸습니다",
     toastSampleLoaded: "샘플을 불러왔습니다",
     toastPhotoLoaded: "사진을 불러왔습니다",
+    toastPhotoReplaced: "사진을 변경했습니다",
+    clearOldDots: "이전 점 지우기",
     toastPhotoErr: "이미지를 읽을 수 없습니다.",
     toastStorageTight: "저장 공간이 부족합니다. 오래된 묶음을 정리해 주세요.",
     toastProjectCreated: "새 묶음을 만들었습니다",
     toastProjectDeleted: "묶음을 삭제했습니다",
+    toastProjectRestored: "묶음을 복원했습니다",
     toastMarkersCleared: "모든 점을 지웠습니다",
     toastShareCopied: "링크를 복사했습니다",
     confirmDeleteProject: "이 묶음과 사진을 삭제할까요?",
@@ -2050,6 +2139,10 @@ const STATUS_ORDER = ['available', 'reserved', 'sold'];
 const languageSelect = el('language');
 const helpDialog = el('helpDialog');
 const exportDialog = el('exportDialog');
+const projectBar = el('projectBar');
+const workspaceEl = el('workspace');
+const statsRow = el('statsRow');
+const sidePane = el('sidePane');
 const photoInput = el('photoInput');
 const dropZone = el('dropZone');
 const emptyState = el('emptyState');
@@ -2151,6 +2244,7 @@ let lastExportFilename = 'still-here.png';
 let activeTab = 'items';
 let storageWarned = false;
 let dragState = null;
+let deletedProjectBackup = null;
 
 function loadState() {
   try {
@@ -2255,13 +2349,51 @@ function performUndo() {
   el('undoBtn').disabled = undoStack.length === 0;
 }
 
-function showToast(message, duration = 1900) {
+function hideToast() {
   if (!toastEl) return;
-  toastEl.textContent = message;
-  toastEl.hidden = false;
   clearTimeout(toastTimer);
+  try {
+    if (typeof toastEl.hidePopover === 'function' && toastEl.matches(':popover-open')) {
+      toastEl.hidePopover();
+    }
+  } catch {}
+  toastEl.hidden = true;
+  toastEl.classList.remove('has-action');
+}
+
+function showToast(message, duration = 1900, action = null) {
+  if (!toastEl) return;
+  clearTimeout(toastTimer);
+  toastEl.replaceChildren();
+  const msgSpan = document.createElement('span');
+  msgSpan.textContent = message;
+  toastEl.append(msgSpan);
+
+  if (action && action.label && typeof action.onClick === 'function') {
+    toastEl.classList.add('has-action');
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'toast-action';
+    btn.textContent = action.label;
+    btn.onclick = () => {
+      hideToast();
+      action.onClick();
+    };
+    toastEl.append(btn);
+  } else {
+    toastEl.classList.remove('has-action');
+  }
+
+  toastEl.hidden = false;
+  try {
+    if (typeof toastEl.showPopover === 'function') {
+      if (toastEl.matches(':popover-open')) toastEl.hidePopover();
+      toastEl.showPopover();
+    }
+  } catch {}
+
   toastTimer = setTimeout(() => {
-    toastEl.hidden = true;
+    hideToast();
   }, duration);
 }
 
@@ -2356,6 +2488,8 @@ async function handleImageFile(file) {
     if (dataUrl.length > 950000) dataUrl = encodeBitmapToDataUrl(bitmap, 1080, 0.72);
     const proj = getProject();
     if (!proj) return;
+    const hadPhoto = Boolean(proj.photoData);
+    const hadMarkers = proj.markers.length > 0;
     proj.photoData = dataUrl;
     proj.photoW = bitmap.width || bitmap.naturalWidth;
     proj.photoH = bitmap.height || bitmap.naturalHeight;
@@ -2364,7 +2498,14 @@ async function handleImageFile(file) {
     saveProjects();
     await loadActivePhoto();
     renderAll();
-    showToast(t('toastPhotoLoaded'));
+    if (hadPhoto && hadMarkers) {
+      showToast(t('toastPhotoReplaced'), 4500, {
+        label: t('clearOldDots'),
+        onClick: () => clearAllMarkersWithUndo()
+      });
+    } else {
+      showToast(t('toastPhotoLoaded'));
+    }
   } catch {
     showToast(t('toastPhotoErr'));
   }
@@ -2450,7 +2591,11 @@ function roundRect(ctx, x, y, w, h, r) {
 async function loadSampleProject() {
   const proj = getProject();
   if (!proj) return;
-  snapshotMarkers();
+  if (proj.photoData || proj.markers.length) {
+    snapshotMarkers();
+  } else {
+    undoStack = [];
+  }
   proj.title = proj.title || t('sampleTitle');
   proj.photoData = generateSampleDataUrl();
   proj.photoW = 1080;
@@ -2485,8 +2630,8 @@ function addMarkerAt(nx, ny) {
   const marker = {
     id: 'm_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
     num,
-    x: Math.max(0.03, Math.min(0.97, nx)),
-    y: Math.max(0.03, Math.min(0.97, ny)),
+    x: Math.max(0.04, Math.min(0.96, nx)),
+    y: Math.max(0.04, Math.min(0.96, ny)),
     status: 'available',
     price: '',
     note: ''
@@ -2589,7 +2734,9 @@ function renderMarkers() {
       dot.append(createCrossSvg());
     } else if (m.status === 'reserved') {
       const badge = document.createElement('span');
-      badge.className = 'marker-badge';
+      badge.className = 'marker-badge' +
+        (m.x > 0.90 ? ' pos-left' : '') +
+        (m.y < 0.12 ? ' pos-low' : '');
       badge.textContent = t('reservedBadge');
       dot.append(badge);
     }
@@ -2598,7 +2745,7 @@ function renderMarkers() {
       const priceStr = formatMoney(m.price);
       if (priceStr) {
         const pill = document.createElement('span');
-        pill.className = 'marker-price-pill';
+        pill.className = 'marker-price-pill' + (m.y > 0.86 ? ' above' : '');
         pill.textContent = priceStr;
         dot.append(pill);
       }
@@ -2639,8 +2786,8 @@ function bindDotPointer(dot, marker) {
       dragState.snapshotTaken = true;
     }
     dragState.moved = true;
-    const nx = Math.max(0.03, Math.min(0.97, dragState.startX + dx / dragState.rect.width));
-    const ny = Math.max(0.03, Math.min(0.97, dragState.startY + dy / dragState.rect.height));
+    const nx = Math.max(0.04, Math.min(0.96, dragState.startX + dx / dragState.rect.width));
+    const ny = Math.max(0.04, Math.min(0.96, dragState.startY + dy / dragState.rect.height));
     marker.x = nx;
     marker.y = ny;
     dot.style.left = (nx * 100).toFixed(2) + '%';
@@ -2656,6 +2803,7 @@ function bindDotPointer(dot, marker) {
       if (proj) proj.updatedAt = Date.now();
       selectedMarkerId = marker.id;
       saveProjects();
+      renderMarkers();
       renderListAndStats();
     } else {
       cycleMarkerStatus(marker.id);
@@ -2750,6 +2898,28 @@ function generatePostText() {
   return lines.join('\n');
 }
 
+function syncSelectedClasses() {
+  for (const dot of markerLayer.querySelectorAll('.marker-dot')) {
+    dot.classList.toggle('selected', dot.dataset.id === selectedMarkerId);
+  }
+  for (const row of el('itemList').querySelectorAll('.item-row')) {
+    row.classList.toggle('selected', row.dataset.id === selectedMarkerId);
+  }
+}
+
+function normalizePriceInput(raw) {
+  let cleaned = String(raw || '').replace(/[^\d.]/g, '');
+  const dotIdx = cleaned.indexOf('.');
+  if (dotIdx !== -1) {
+    const intPart = cleaned.slice(0, dotIdx).slice(0, 9);
+    const decPart = cleaned.slice(dotIdx + 1).replace(/\./g, '').slice(0, 2);
+    cleaned = intPart + '.' + decPart;
+  } else {
+    cleaned = cleaned.slice(0, 9);
+  }
+  return cleaned;
+}
+
 function renderListAndStats() {
   const proj = getProject();
   if (!proj) return;
@@ -2774,6 +2944,7 @@ function renderListAndStats() {
   for (const m of sorted) {
     const li = document.createElement('li');
     li.className = 'item-row' + (m.id === selectedMarkerId ? ' selected' : '');
+    li.dataset.id = m.id;
 
     const badge = document.createElement('button');
     badge.type = 'button';
@@ -2792,7 +2963,7 @@ function renderListAndStats() {
     noteInput.value = m.note;
     noteInput.placeholder = t('itemNotePlaceholder');
     noteInput.setAttribute('aria-label', '#' + m.num + ' ' + t('itemNotePlaceholder'));
-    noteInput.onfocus = () => { selectedMarkerId = m.id; };
+    noteInput.onfocus = () => { selectedMarkerId = m.id; syncSelectedClasses(); };
     noteInput.oninput = () => {
       m.note = noteInput.value.slice(0, 60);
       proj.updatedAt = Date.now();
@@ -2801,18 +2972,18 @@ function renderListAndStats() {
     };
 
     const priceInput = document.createElement('input');
-    priceInput.type = 'number';
+    priceInput.type = 'text';
     priceInput.className = 'row-price';
-    priceInput.min = '0';
-    priceInput.step = 'any';
     priceInput.inputMode = 'decimal';
+    priceInput.autocomplete = 'off';
     priceInput.value = m.price;
     priceInput.placeholder = t('pricePlaceholder');
     priceInput.setAttribute('aria-label', '#' + m.num + ' ' + t('pricePlaceholder'));
-    priceInput.onfocus = () => { selectedMarkerId = m.id; };
+    priceInput.onfocus = () => { selectedMarkerId = m.id; syncSelectedClasses(); };
     priceInput.oninput = () => {
-      const cleaned = priceInput.value.replace(/[^\d.]/g, '').slice(0, 10);
-      m.price = /^\d{0,9}(?:\.\d{0,2})?$/.test(cleaned) ? cleaned : m.price;
+      const normalized = normalizePriceInput(priceInput.value);
+      if (priceInput.value !== normalized) priceInput.value = normalized;
+      m.price = normalized;
       proj.updatedAt = Date.now();
       saveProjects();
       renderMarkers();
@@ -2852,6 +3023,20 @@ function renderListAndStats() {
   }
 
   el('postPreview').value = generatePostText();
+  syncWorkspaceChrome();
+}
+
+function syncWorkspaceChrome() {
+  const proj = getProject();
+  const hasPhoto = Boolean(proj?.photoData);
+  const hasMultiple = projects.length > 1;
+  projectBar.hidden = !hasPhoto && !hasMultiple;
+  sidePane.hidden = !hasPhoto;
+  statsRow.hidden = !hasPhoto;
+  stageHint.hidden = !hasPhoto;
+  workspaceEl.classList.toggle('empty-only', !hasPhoto);
+  el('exportPng').disabled = !hasPhoto;
+  el('copyList').disabled = !hasPhoto || !proj?.markers.length;
 }
 
 function renderProjectBar() {
@@ -2887,7 +3072,7 @@ function renderAll() {
   renderMarkers();
   renderListAndStats();
   el('undoBtn').disabled = undoStack.length === 0;
-  stageHint.hidden = !getProject()?.photoData;
+  syncWorkspaceChrome();
 }
 
 // High-resolution 1080px PNG generator
@@ -2995,15 +3180,15 @@ function buildExportCanvas() {
       ctx.stroke();
     }
 
-    // Hold pill badge on top-right
+    // Hold pill badge on top-right (clamped inside photo bounds)
     if (m.status === 'reserved') {
       const badgeLabel = t('reservedBadge');
-      const bx = cx + radius * 0.72;
-      const by = cy - radius * 0.72;
       ctx.font = '700 ' + Math.max(15, Math.round(radius * 0.56)) + 'px system-ui, "PingFang TC", "Noto Sans TC", sans-serif';
       const tw = ctx.measureText(badgeLabel).width;
       const bw = Math.max(tw + 14, radius * 0.82);
       const bh = Math.max(24, radius * 0.78);
+      const bx = Math.max(bw / 2 + 4, Math.min(outW - bw / 2 - 4, cx + radius * 0.72));
+      const by = Math.max(headerH + bh / 2 + 4, Math.min(headerH + imgOutH - bh / 2 - 4, cy - radius * 0.72));
       ctx.fillStyle = '#fff8ea';
       ctx.strokeStyle = '#9a5f19';
       ctx.lineWidth = 2.5;
@@ -3016,7 +3201,7 @@ function buildExportCanvas() {
       ctx.fillText(badgeLabel, bx, by + 1);
     }
 
-    // Optional price tag under marker
+    // Optional price tag under marker (flips above if close to bottom edge)
     if (prefs.showPricesOnImage && m.price) {
       const priceStr = formatMoney(m.price);
       if (priceStr) {
@@ -3025,14 +3210,18 @@ function buildExportCanvas() {
         const tw = ctx.measureText(priceStr).width;
         const pw = tw + 16;
         const ph = pf + 10;
-        const py = cy + radius + 6;
+        const px = Math.max(pw / 2 + 6, Math.min(outW - pw / 2 - 6, cx));
+        let py = cy + radius + 6;
+        if (py + ph > headerH + imgOutH - 4) {
+          py = Math.max(headerH + 4, cy - radius - 6 - ph);
+        }
         ctx.fillStyle = 'rgba(30, 38, 33, 0.86)';
-        roundRect(ctx, cx - pw / 2, py, pw, ph, 8);
+        roundRect(ctx, px - pw / 2, py, pw, ph, 8);
         ctx.fill();
         ctx.fillStyle = '#fffef9';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(priceStr, cx, py + ph / 2 + 0.5);
+        ctx.fillText(priceStr, px, py + ph / 2 + 0.5);
       }
     }
     ctx.restore();
@@ -3103,14 +3292,11 @@ function makeExportFilename() {
   return safeTitle + '-' + stamp + '.png';
 }
 
-function exportPngFlow() {
+function renderExportPreview() {
   const proj = getProject();
-  if (!proj || !activeImageBitmap) {
-    showToast(t('toastNoPhoto'));
-    return;
-  }
+  if (!proj || !activeImageBitmap) return false;
   const outCanvas = buildExportCanvas();
-  if (!outCanvas) return;
+  if (!outCanvas) return false;
 
   exportPreviewCanvas.width = outCanvas.width;
   exportPreviewCanvas.height = outCanvas.height;
@@ -3123,11 +3309,11 @@ function exportPngFlow() {
 
   const filename = makeExportFilename();
   lastExportFilename = filename;
+  lastExportBlob = null;
 
   outCanvas.toBlob(blob => {
     if (!blob) return;
     lastExportBlob = blob;
-    triggerBlobDownload(blob, filename);
 
     // Show share-image button only if browser supports sharing files
     let canShareFiles = false;
@@ -3138,10 +3324,18 @@ function exportPngFlow() {
       }
     } catch {}
     el('shareImageBtn').hidden = !canShareFiles;
-
-    if (!exportDialog.open) exportDialog.showModal();
-    showToast(t('toastExported'));
   }, 'image/png');
+  return true;
+}
+
+function exportPngFlow() {
+  const proj = getProject();
+  if (!proj || !activeImageBitmap) {
+    showToast(t('toastNoPhoto'));
+    return;
+  }
+  if (!renderExportPreview()) return;
+  if (!exportDialog.open) exportDialog.showModal();
 }
 
 // Clipboard helper with fallback
@@ -3308,12 +3502,47 @@ el('projectTitle').oninput = () => {
   saveProjects();
   renderProjectBar();
   el('postPreview').value = generatePostText();
+  syncWorkspaceChrome();
+}
+
+function syncWorkspaceChrome() {
+  const proj = getProject();
+  const hasPhoto = Boolean(proj?.photoData);
+  const hasMultiple = projects.length > 1;
+  projectBar.hidden = !hasPhoto && !hasMultiple;
+  sidePane.hidden = !hasPhoto;
+  statsRow.hidden = !hasPhoto;
+  stageHint.hidden = !hasPhoto;
+  workspaceEl.classList.toggle('empty-only', !hasPhoto);
+  el('exportPng').disabled = !hasPhoto;
+  el('copyList').disabled = !hasPhoto || !proj?.markers.length;
 };
+
+async function restoreDeletedProject() {
+  if (!deletedProjectBackup) return;
+  const { project, index } = deletedProjectBackup;
+  deletedProjectBackup = null;
+  // If only an empty placeholder was created after deleting the last project, replace it
+  if (projects.length === 1 && !projects[0].photoData && !projects[0].markers.length && !projects[0].title) {
+    projects = [project];
+  } else {
+    const insertAt = Math.max(0, Math.min(projects.length, index));
+    projects.splice(insertAt, 0, project);
+  }
+  currentProjectId = project.id;
+  selectedMarkerId = '';
+  undoStack = [];
+  saveProjects();
+  await loadActivePhoto();
+  renderAll();
+  showToast(t('toastProjectRestored'));
+}
 
 el('deleteProject').onclick = async () => {
   const proj = getProject();
   if (!proj) return;
-  if (!confirm(t('confirmDeleteProject'))) return;
+  const idx = projects.findIndex(p => p.id === proj.id);
+  deletedProjectBackup = { project: proj, index: idx < 0 ? 0 : idx };
   projects = projects.filter(p => p.id !== proj.id);
   if (!projects.length) {
     projects.push(makeEmptyProject(''));
@@ -3324,15 +3553,15 @@ el('deleteProject').onclick = async () => {
   saveProjects();
   await loadActivePhoto();
   renderAll();
-  showToast(t('toastProjectDeleted'));
+  showToast(t('toastProjectDeleted'), 5000, {
+    label: t('undo'),
+    onClick: () => { restoreDeletedProject(); }
+  });
 };
 
-// Stage toolbar
-el('undoBtn').onclick = () => performUndo();
-el('clearMarkersBtn').onclick = () => {
+function clearAllMarkersWithUndo() {
   const proj = getProject();
   if (!proj || !proj.markers.length) return;
-  if (!confirm(t('confirmClearMarkers'))) return;
   snapshotMarkers();
   proj.markers = [];
   selectedMarkerId = '';
@@ -3340,8 +3569,15 @@ el('clearMarkersBtn').onclick = () => {
   saveProjects();
   renderMarkers();
   renderListAndStats();
-  showToast(t('toastMarkersCleared'));
-};
+  showToast(t('toastMarkersCleared'), 4500, {
+    label: t('undo'),
+    onClick: () => performUndo()
+  });
+}
+
+// Stage toolbar
+el('undoBtn').onclick = () => performUndo();
+el('clearMarkersBtn').onclick = () => clearAllMarkersWithUndo();
 
 for (const [id, size] of [['sizeS', 'sm'], ['sizeM', 'md'], ['sizeL', 'lg']]) {
   el(id).onclick = () => {
@@ -3354,10 +3590,20 @@ for (const [id, size] of [['sizeS', 'sm'], ['sizeM', 'md'], ['sizeL', 'lg']]) {
 
 // Primary actions
 el('exportPng').onclick = () => exportPngFlow();
-el('copyList').onclick = () => copyText(generatePostText(), t('toastCopied'));
+el('copyList').onclick = () => {
+  const proj = getProject();
+  if (!proj || !proj.markers.length) {
+    showToast(t('toastNoItems'));
+    return;
+  }
+  copyText(generatePostText(), t('toastCopied'));
+};
 
 el('downloadAgainBtn').onclick = () => {
-  if (lastExportBlob) triggerBlobDownload(lastExportBlob, lastExportFilename);
+  if (lastExportBlob) {
+    triggerBlobDownload(lastExportBlob, lastExportFilename);
+    showToast(t('toastExported'));
+  }
 };
 el('shareImageBtn').onclick = async () => {
   if (!lastExportBlob || typeof File !== 'function') return;
@@ -3392,16 +3638,45 @@ el('showPricesOnImage').onchange = () => {
 el('showHeaderFooter').onchange = () => {
   prefs.showFrameBar = el('showHeaderFooter').checked;
   savePrefs();
+  if (exportDialog.open) renderExportPreview();
 };
 el('includeReserved').onchange = () => {
   prefs.includeReserved = el('includeReserved').checked;
   savePrefs();
   el('postPreview').value = generatePostText();
+  syncWorkspaceChrome();
+}
+
+function syncWorkspaceChrome() {
+  const proj = getProject();
+  const hasPhoto = Boolean(proj?.photoData);
+  const hasMultiple = projects.length > 1;
+  projectBar.hidden = !hasPhoto && !hasMultiple;
+  sidePane.hidden = !hasPhoto;
+  statsRow.hidden = !hasPhoto;
+  stageHint.hidden = !hasPhoto;
+  workspaceEl.classList.toggle('empty-only', !hasPhoto);
+  el('exportPng').disabled = !hasPhoto;
+  el('copyList').disabled = !hasPhoto || !proj?.markers.length;
 };
 el('includeSold').onchange = () => {
   prefs.includeSold = el('includeSold').checked;
   savePrefs();
   el('postPreview').value = generatePostText();
+  syncWorkspaceChrome();
+}
+
+function syncWorkspaceChrome() {
+  const proj = getProject();
+  const hasPhoto = Boolean(proj?.photoData);
+  const hasMultiple = projects.length > 1;
+  projectBar.hidden = !hasPhoto && !hasMultiple;
+  sidePane.hidden = !hasPhoto;
+  statsRow.hidden = !hasPhoto;
+  stageHint.hidden = !hasPhoto;
+  workspaceEl.classList.toggle('empty-only', !hasPhoto);
+  el('exportPng').disabled = !hasPhoto;
+  el('copyList').disabled = !hasPhoto || !proj?.markers.length;
 };
 el('currencySelect').onchange = () => {
   prefs.currency = el('currencySelect').value;
@@ -3409,6 +3684,24 @@ el('currencySelect').onchange = () => {
   renderMarkers();
   renderListAndStats();
 };
+
+// Desktop keyboard shortcuts: Ctrl/Cmd+Z undo, Delete/Backspace remove selected dot
+document.addEventListener('keydown', event => {
+  const tag = document.activeElement?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  if (helpDialog.open || exportDialog.open) return;
+  if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 'z') {
+    if (undoStack.length) {
+      event.preventDefault();
+      performUndo();
+    }
+    return;
+  }
+  if ((event.key === 'Delete' || event.key === 'Backspace') && selectedMarkerId) {
+    event.preventDefault();
+    deleteMarker(selectedMarkerId);
+  }
+});
 
 // Boot
 loadState();

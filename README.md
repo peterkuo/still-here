@@ -4,7 +4,7 @@
 
 **Public Directory:** https://peterkuo.github.io/webApps/
 
-**Version:** `v001 · Beta`
+**Version:** `v002 · Beta`
 
 二手商品、韓星小卡、盲盒出清的一鍵標記圖與清單文案生成器。拍一張攤開的合照，點擊自動放上編號圓點，一鍵切換「販售中／保留中／已售出」，立即匯出 **1080px 高解析 PNG 更新圖**，並產生可直接貼到 IG / Threads / LINE 的剩餘商品清單。
 

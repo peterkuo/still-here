@@ -13,7 +13,7 @@
 - `index.html` / `style.css` / `app.js`：核心介面、照片標記畫布、拖曳與狀態管理、1080px PNG 匯出、社群清單文案生成與複製。
 - `locales.js`：18 語系字典（含範本通用字串與本產品文案）。
 - `site.js`：Service Worker 註冊與手動更新保護、線上版動態加入公開清單連結、GoatCounter 正式站瀏覽計數（`/still-here/`）。
-- `version.js`：`const RELEASE = 'v001';`（頁首顯示 `v001 · Beta by TaiOne`）。
+- `version.js`：`const RELEASE = 'v002';`（頁首顯示 `v002 · Beta by TaiOne`）。
 - `download.js` / `versions.js` / `sw.js` / `manifest.webmanifest`：離線下載、歷史版本按需載入與 PWA 雙快取隔離。
 - `localStorage` 鍵：`still-here.language`、`still-here.prefs.v1`、`still-here.projects.v1`（僅用 `getItem`/`setItem`/`removeItem` 並以 `try/catch` 保護，相容 `history.mjs` 隔離）。
 
@@ -66,10 +66,15 @@ node tools/lock.mjs release <token> "v001 Beta 已上線並送入目錄投遞箱
 - Google Search Console：尚未個別設定。
 
 ## 已測項目與結果、實機待測項目
+- **v002 修繕摘要（2026-12-26，依 `docs/REVIEW.md`）**：
+  1. 空狀態收合 `.project-bar`、`.side-pane` 與 `.stats-row`（`.workspace.empty-only` 單欄置中），單一綠色主焦點；空專案停用 `#exportPng` / `#copyList` 並防呆不複製 `noItemsYet` 提示字。
+  2. 選項各歸其位：`#currencySelect` 移至 `#itemsPanel` 頂端選項列；`#showHeaderFooter` 移入 `#exportDialog` 預覽圖下方並支援勾選即時重繪預覽 Canvas。
+  3. 重整匯出預覽流：按 `#exportPng` 先開 `#exportDialog` 預覽，移除自動下載避免手機雙彈窗衝突，由使用者點「下載 PNG」或「分享圖片」觸發；`#toast` 升級為 Top Layer `popover="manual"`（R098）。
+  4. 修補互動與防誤觸：`endDrag` 補叫 `renderMarkers()`、列表輸入框 `onfocus` 同步高亮對應圓點、`.row-price` 改 `type="text" inputmode="decimal"` 寫回正規化字串、移除原生 `confirm()` 改為清空圓點／刪除專案＋Toast 一鍵「復原」（R099）、補桌面 `Ctrl+Z / ⌘Z` 與 `Delete` 快捷鍵、貼邊圓點徽章與價格膠囊防裁切、手機 `.status-chip` / `.row-del` / `.seg-btn` 44px 熱區（R100）、範例圖清空冗餘 Undo 快照與換照片提示清空舊圓點。
+- `node tools/offline.mjs`：已重建 `v002` 離線單檔。
 - `node --test tools/verify.mjs`：PASS（19/19，含 18 語系完整度、離線單檔一致性、SW 快取隔離、GoatCounter 隱私範圍、歷史版本封存隔離、預覽放行清單、互動控件接線）。
 - `node ..\webapp-kit\tools\stability-lint.mjs still-here`：PASS（0 error, 0 warn）。
 - `node ..\webapp-kit\tools\stability-smoke.mjs still-here`：PASS（5/5 gates）。
-- 無頭瀏覽器專屬 E2E 驗收（Edge/Chrome CDP，測完刪除）：PASS（20/20，含桌面 1280x800 與手機 390x844 無水平溢位、範例圖、新增圓點、改價與切狀態、Pointer 拖曳、貼文預覽與複製 Toast、匯出 1080px PNG、Undo、`localStorage` 重整還原、多專案切換、`de`/`ar` RTL 無溢位、說明窗、清空確認、`file://offline.html`、0 筆 `console.error`/`pageerror`/失敗請求）。
 - 實機待測：iOS Safari / Android Chrome 相機拍照 EXIF 旋轉、Web Share Files 分享 PNG 至 IG/Threads/LINE、加入主畫面手動更新與離線啟動。
 
 ## 已知限制與下一步
